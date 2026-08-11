@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../Services/auth.service';
 import { WebAuthnService } from '../../Services/webauthn.service';
 
@@ -27,11 +27,15 @@ export class LoginComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private webAuthn:    WebAuthnService,
-    private router:      Router
+    private router:      Router,
+    private route:       ActivatedRoute,
   ) {}
 
   async ngOnInit(): Promise<void> {
     this.biometricSupported = await this.webAuthn.isSupported();
+    if (this.route.snapshot.queryParamMap.get('sessionExpired')) {
+      this.errorMsg = 'Tu sesión expiró. Por favor inicia sesión de nuevo.';
+    }
   }
 
   onSubmit(): void {
@@ -53,8 +57,11 @@ export class LoginComponent implements OnInit {
         if (err?.error?.message === 'EMAIL_NOT_VERIFIED') {
           this.emailNotVerified = true;
           this.errorMsg = 'Debes verificar tu correo antes de iniciar sesión.';
+        } else if (err?.error?.message === 'ACCOUNT_LOCKED') {
+          const minutos = err?.error?.retryAfterMinutes;
+          this.errorMsg = `Cuenta bloqueada temporalmente por intentos fallidos. Intenta de nuevo${minutos ? ` en ${minutos} minutos` : ' más tarde'}.`;
         } else {
-          this.errorMsg = 'Correo o contraseña incorrectos.';
+          this.errorMsg = err?.error?.message ?? 'Correo o contraseña incorrectos.';
         }
       }
     });

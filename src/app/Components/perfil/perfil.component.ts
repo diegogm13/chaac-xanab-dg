@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { AuthService, UserProfile } from '../../Services/auth.service';
 import { WebAuthnService } from '../../Services/webauthn.service';
 import { DireccionUsuario } from '../../models/product.model';
+import { passwordPolicyError, PASSWORD_POLICY_HINT } from '../../utils/password-policy';
 
 @Component({
   selector: 'app-perfil',
@@ -31,6 +32,7 @@ export class PerfilComponent implements OnInit {
   passwordMsg     = '';
   passwordError   = '';
   savingPassword  = false;
+  readonly passwordHint = PASSWORD_POLICY_HINT;
 
   // Dirección
   direccion: DireccionUsuario = {
@@ -96,8 +98,9 @@ export class PerfilComponent implements OnInit {
       this.passwordError = 'Las contraseñas no coinciden.';
       return;
     }
-    if (this.newPassword.length < 6) {
-      this.passwordError = 'La nueva contraseña debe tener al menos 6 caracteres.';
+    const policyError = passwordPolicyError(this.newPassword);
+    if (policyError) {
+      this.passwordError = policyError;
       return;
     }
     this.savingPassword = true;
@@ -109,8 +112,8 @@ export class PerfilComponent implements OnInit {
         this.confirmNewPwd   = '';
         this.savingPassword  = false;
       },
-      error: () => {
-        this.passwordError  = 'Contraseña actual incorrecta.';
+      error: (err) => {
+        this.passwordError  = err?.error?.message ?? 'Contraseña actual incorrecta.';
         this.savingPassword = false;
       }
     });

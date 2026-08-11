@@ -2,6 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Product, Categoria } from '../models/product.model';
+import { ExternalProduct } from '../models/external-product.model';
+
+export interface BusquedaResponse {
+  ownProducts: Product[];
+  externalProducts: ExternalProduct[];
+  /** Qué motor resolvió la búsqueda propia — informativo, no afecta el diseño. */
+  motor?: 'elasticsearch' | 'supabase';
+}
 
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
@@ -20,5 +28,11 @@ export class ProductsService {
 
   getProducto(id: string): Observable<Product> {
     return this.http.get<Product>(`/api/productos/${id}`);
+  }
+
+  /** Busca en el catálogo propio; si no hay resultados, el backend consulta Channel3. */
+  buscar(q: string): Observable<BusquedaResponse> {
+    const params = new HttpParams().set('q', q);
+    return this.http.get<BusquedaResponse>('/api/busqueda', { params });
   }
 }

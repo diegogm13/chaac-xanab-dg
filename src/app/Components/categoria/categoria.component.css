@@ -20,7 +20,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--color-gray-100);
+  background: var(--surface-alt);
   animation: fadeInUp 0.4s ease-out;
 }
 
@@ -37,7 +37,7 @@
 
 .not-found p {
   font-size: 16px;
-  color: var(--color-gray-600);
+  color: var(--text-muted);
   margin-bottom: 32px;
 }
 
@@ -109,8 +109,8 @@
 /* ===== BREADCRUMB ===== */
 .breadcrumb {
   padding: 14px 48px;
-  background: var(--color-gray-100);
-  border-bottom: 1px solid var(--color-gray-300);
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
   font-size: 13px;
   color: var(--color-gray-400);
   display: flex;
@@ -119,7 +119,7 @@
 }
 
 .breadcrumb a {
-  color: var(--color-black);
+  color: var(--text);
   text-decoration: none;
   font-weight: 500;
   transition: opacity 0.2s;
@@ -129,7 +129,7 @@
 
 .breadcrumb span:last-child {
   font-weight: 600;
-  color: var(--color-black);
+  color: var(--text);
 }
 
 /* ===== SECCIÓN PRINCIPAL ===== */
@@ -156,12 +156,12 @@
   justify-content: space-between;
   margin-bottom: 32px;
   padding-bottom: 20px;
-  border-bottom: 2px solid var(--color-gray-300);
+  border-bottom: 2px solid var(--border);
 }
 
 .results-count {
   font-size: 15px;
-  color: var(--color-gray-600);
+  color: var(--text-muted);
   font-weight: 500;
 }
 
@@ -185,11 +185,11 @@
 
 /* ===== CARD ===== */
 .product-card {
-  background: var(--color-white);
+  background: var(--surface);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 2px 10px rgba(0,0,0,0.06);
-  transition: all 0.3s;
+  transition: all 0.3s, background 0.25s;
 }
 
 .product-card:hover {
@@ -203,7 +203,7 @@
   width: 100%;
   height: 280px;
   overflow: hidden;
-  background: var(--color-gray-100);
+  background: var(--surface-alt);
 }
 
 .product-image {
@@ -259,7 +259,7 @@
 .product-name {
   font-size: 17px;
   font-weight: 700;
-  color: var(--color-black);
+  color: var(--text);
 }
 
 .product-description {
@@ -279,7 +279,7 @@
 .product-price {
   font-size: 22px;
   font-weight: 700;
-  color: var(--color-black);
+  color: var(--text);
 }
 
 .original-price {
@@ -310,8 +310,9 @@
   min-width: 38px;
   height: 34px;
   padding: 0 8px;
-  background: var(--color-white);
-  border: 1.5px solid var(--color-gray-300);
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
   border-radius: 7px;
   font-size: 13px;
   font-weight: 600;
@@ -320,15 +321,15 @@
   font-family: inherit;
 }
 
-.size-btn:hover    { border-color: var(--color-black); }
-.size-btn.selected { background: var(--color-black); color: var(--color-white); border-color: var(--color-black); }
+.size-btn:hover    { border-color: var(--text); }
+.size-btn.selected { background: var(--text); color: var(--bg); border-color: var(--text); }
 
 /* ===== BTN AGREGAR ===== */
 .btn-add-cart {
   margin-top: 8px;
   width: 100%;
-  background: var(--color-black);
-  color: var(--color-white);
+  background: var(--text);
+  color: var(--bg);
   padding: 12px 20px;
   border-radius: 25px;
   border: none;
@@ -339,15 +340,15 @@
   font-family: inherit;
 }
 
-.btn-add-cart:hover:not(:disabled) { background: var(--color-gray-600); transform: scale(1.02); }
+.btn-add-cart:hover:not(:disabled) { background: var(--text-muted); transform: scale(1.02); }
 .btn-add-cart:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
-.btn-add-cart.added { background: var(--color-teal); }
+.btn-add-cart.added { background: var(--color-teal); color: var(--color-white); }
 
 /* ===== BTN PRIMARIO ===== */
 .btn-primary {
   display: inline-block;
-  background: var(--color-black);
-  color: var(--color-white);
+  background: var(--text);
+  color: var(--bg);
   padding: 16px 40px;
   border-radius: 30px;
   font-size: 15px;
@@ -356,7 +357,7 @@
   transition: all 0.3s;
 }
 
-.btn-primary:hover { background: var(--color-gray-600); transform: scale(1.04); }
+.btn-primary:hover { background: var(--text-muted); transform: scale(1.04); }
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 1024px) {

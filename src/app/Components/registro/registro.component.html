@@ -44,11 +44,12 @@
           <input
             type="password"
             class="field-input"
-            placeholder="Mínimo 4 caracteres"
+            placeholder="Mínimo 8 caracteres"
             [(ngModel)]="password"
             name="password"
             autocomplete="new-password"
           />
+          <p class="field-hint">{{ passwordHint }}</p>
         </div>
 
         <div class="field-group">

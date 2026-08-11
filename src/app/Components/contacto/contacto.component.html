@@ -1,0 +1,87 @@
+<!-- HEADER -->
+<div class="page-header">
+  <a routerLink="/" class="header-logo-link">
+    <p class="header-brand">CHAAC XANAB</p>
+  </a>
+  <h1>CONTÁCTANOS</h1>
+  <p>¿Dudas, pedidos o sugerencias? Escríbenos y te respondemos pronto.</p>
+</div>
+
+<!-- FORM CARD -->
+<div class="page-content">
+  <div class="form-card">
+
+    @if (!successMsg) {
+      <form (ngSubmit)="onSubmit()" #contactForm="ngForm">
+
+        <div class="field-group">
+          <label class="field-label">Nombre</label>
+          <input
+            type="text"
+            class="field-input"
+            placeholder="Tu nombre"
+            [(ngModel)]="nombre"
+            name="nombre"
+            autocomplete="name"
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Correo electrónico</label>
+          <input
+            type="email"
+            class="field-input"
+            placeholder="tu@correo.com"
+            [(ngModel)]="email"
+            name="email"
+            autocomplete="email"
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Asunto</label>
+          <input
+            type="text"
+            class="field-input"
+            placeholder="¿En qué te podemos ayudar?"
+            [(ngModel)]="asunto"
+            name="asunto"
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Mensaje</label>
+          <textarea
+            class="field-input field-textarea"
+            rows="5"
+            placeholder="Escribe tu mensaje aquí..."
+            [(ngModel)]="mensaje"
+            name="mensaje">
+          </textarea>
+        </div>
+
+        @if (errorMsg) {
+          <div class="error-msg">{{ errorMsg }}</div>
+        }
+
+        <button type="submit" class="btn-submit" [disabled]="loading">
+          @if (!loading) { Enviar mensaje } @else { Enviando... }
+        </button>
+
+      </form>
+    }
+
+    @if (successMsg) {
+      <div class="biometric-activation">
+        <div class="activation-success-badge">✓ ¡Mensaje enviado!</div>
+        <div class="activation-icon-wrap" style="font-size:48px; margin: 16px auto;">✉️</div>
+        <h2 class="activation-title">Gracias por escribirnos</h2>
+        <p class="activation-desc">{{ successMsg }}</p>
+        <a routerLink="/" class="btn-submit" style="display:inline-block; text-decoration:none; text-align:center;">
+          Volver al inicio
+        </a>
+      </div>
+    }
+
+  </div>
+</div>

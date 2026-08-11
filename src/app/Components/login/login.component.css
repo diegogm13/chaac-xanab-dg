@@ -36,40 +36,19 @@
   50%       { transform: scale(1.1); }
 }
 
-.header-logo-link {
-  display: inline-block;
-  margin-bottom: 16px;
-  text-decoration: none;
-}
-
 .header-brand {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 3px;
   color: var(--color-gray-300);
-  position: relative;
-  z-index: 1;
-}
-
-.page-header h1 {
-  font-size: 48px;
-  font-weight: 800;
-  letter-spacing: -1px;
-  margin-bottom: 12px;
-  position: relative;
-  z-index: 1;
-}
-
-.page-header p {
-  font-size: 16px;
-  color: var(--color-gray-300);
+  margin-bottom: 20px;
   position: relative;
   z-index: 1;
 }
 
 /* ===== CONTENIDO ===== */
 .page-content {
-  background: var(--color-gray-100);
+  background: var(--surface-alt);
   min-height: 60vh;
   display: flex;
   align-items: center;
@@ -79,7 +58,7 @@
 
 /* ===== CARD ===== */
 .form-card {
-  background: var(--color-white);
+  background: var(--surface);
   border-radius: 16px;
   padding: 48px;
   width: 100%;
@@ -104,25 +83,25 @@
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  color: var(--color-gray-600);
+  color: var(--text-muted);
   margin-bottom: 8px;
 }
 
 .field-input {
   width: 100%;
   padding: 14px 18px;
-  border: 2px solid var(--color-gray-300);
+  border: 2px solid var(--border);
   border-radius: 12px;
   font-size: 15px;
   font-family: inherit;
-  background: var(--color-white);
-  color: var(--color-black);
+  background: var(--surface);
+  color: var(--text);
   transition: border-color 0.2s, box-shadow 0.2s;
   outline: none;
 }
 
 .field-input:focus {
-  border-color: var(--color-black);
+  border-color: var(--text);
   box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
 }
 
@@ -153,7 +132,7 @@
 .demo-hint span {
   font-size: 12px;
   color: var(--color-gray-400);
-  background: var(--color-gray-100);
+  background: var(--surface-alt);
   padding: 6px 14px;
   border-radius: 20px;
 }
@@ -161,8 +140,8 @@
 /* ===== BOTÓN SUBMIT ===== */
 .btn-submit {
   width: 100%;
-  background: var(--color-black);
-  color: var(--color-white);
+  background: var(--text);
+  color: var(--bg);
   padding: 16px 32px;
   border-radius: 30px;
   border: none;
@@ -174,7 +153,7 @@
 }
 
 .btn-submit:hover:not(:disabled) {
-  background: var(--color-gray-600);
+  background: var(--text-muted);
   transform: scale(1.02);
 }
 
@@ -188,16 +167,16 @@
   text-align: center;
   margin-top: 28px;
   padding-top: 24px;
-  border-top: 1px solid var(--color-gray-300);
+  border-top: 1px solid var(--border);
 }
 
 .form-footer p {
   font-size: 14px;
-  color: var(--color-gray-600);
+  color: var(--text-muted);
 }
 
 .link-accent {
-  color: var(--color-black);
+  color: var(--text);
   font-weight: 700;
   text-decoration: underline;
   transition: opacity 0.2s;
@@ -226,7 +205,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--color-gray-300);
+  background: var(--border);
 }
 
 .btn-biometric {
@@ -236,10 +215,10 @@
   justify-content: center;
   gap: 10px;
   padding: 15px 24px;
-  border: 2px solid var(--color-black);
+  border: 2px solid var(--text);
   border-radius: 30px;
-  background: var(--color-white);
-  color: var(--color-black);
+  background: var(--bg);
+  color: var(--text);
   font-size: 15px;
   font-weight: 600;
   font-family: inherit;
@@ -249,8 +228,8 @@
 }
 
 .btn-biometric:hover:not(:disabled) {
-  background: var(--color-black);
-  color: var(--color-white);
+  background: var(--text);
+  color: var(--bg);
 }
 
 .btn-biometric:disabled {

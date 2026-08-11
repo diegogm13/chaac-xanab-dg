@@ -2,11 +2,26 @@ import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { AdminService, AdminUser } from '../../../Services/admin.service';
+import { AdminService, AdminUser, Role, Permiso, BitacoraEntry } from '../../../Services/admin.service';
 import { AuthService } from '../../../Services/auth.service';
+import { ThemeService } from '../../../Services/theme.service';
 import { Product, Compra, Categoria } from '../../../models/product.model';
+import { DonutChartComponent, DonutSegment, buildDonutSegments } from '../donut-chart/donut-chart.component';
 
-type Tab = 'categorias' | 'productos' | 'compras' | 'usuarios';
+type Tab = 'estadisticas' | 'categorias' | 'productos' | 'compras' | 'usuarios' | 'roles' | 'bitacora';
+
+const ACCION_LABELS: Record<string, string> = {
+  LOGIN:              'Inicio de sesión',
+  LOGIN_FALLIDO:      'Intento fallido',
+  CUENTA_BLOQUEADA:   'Cuenta bloqueada',
+  LOGOUT:             'Cierre de sesión',
+  CAMBIO_PASSWORD:    'Cambio de contraseña',
+  ALTA_USUARIO:       'Alta de usuario',
+  BAJA_USUARIO:       'Baja de usuario',
+  CAMBIO_ROL:         'Cambio de rol',
+  ACTIVAR_USUARIO:    'Activación de cuenta',
+  DESACTIVAR_USUARIO: 'Desactivación de cuenta',
+};
 
 interface ProductForm {
   name:           string;
@@ -23,12 +38,12 @@ interface ProductForm {
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, DonutChartComponent],
   templateUrl: './admin-dashboard.component.html',
   styleUrl: './admin-dashboard.component.css'
 })
 export class AdminDashboardComponent implements OnInit {
-  activeTab: Tab = 'categorias';
+  activeTab: Tab = 'estadisticas';
 
   // ── Categorías ────────────────────────────────────────────────────────────
   showCatModal   = false;
@@ -75,10 +90,39 @@ export class AdminDashboardComponent implements OnInit {
   userMsg         = '';
   userError       = '';
 
+  // ── Roles y permisos ──────────────────────────────────────────────────────
+  roles:    Role[]    = [];
+  permisos: Permiso[] = [];
+  loadingRoles = true;
+
+  selectedRole: Role | null = null;
+  selectedRolePermisoIds = new Set<string>();
+  loadingRolePermisos = false;
+  savingRolePermisos  = false;
+  roleMsg  = '';
+  roleError = '';
+
+  showNewRoleModal = false;
+  newRoleForm = { nombre: '', descripcion: '' };
+  savingNewRole = false;
+  newRoleError  = '';
+
+  // ── Bitácora ───────────────────────────────────────────────────────────────
+  bitacora:        BitacoraEntry[] = [];
+  bitacoraTotal    = 0;
+  bitacoraPage     = 1;
+  bitacoraLimit    = 20;
+  loadingBitacora  = true;
+  bitacoraFiltroAccion = '';
+  readonly accionesBitacora = Object.keys(ACCION_LABELS);
+
+  isDark = false;
+
   constructor(
     private adminService: AdminService,
     private authService:  AuthService,
-    private router:       Router
+    private router:       Router,
+    private themeService: ThemeService
   ) {}
 
   ngOnInit(): void {
@@ -86,6 +130,14 @@ export class AdminDashboardComponent implements OnInit {
     this.loadProductos();
     this.loadCompras();
     this.loadUsuarios();
+    this.loadRoles();
+    this.loadPermisos();
+    this.loadBitacora();
+    this.isDark = this.themeService.isDark;
+  }
+
+  toggleTheme(): void {
+    this.isDark = this.themeService.toggle();
   }
 
   // ─── Tabs ─────────────────────────────────────────────────────────────────
@@ -348,15 +400,148 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   deleteUsuario(usuario: AdminUser): void {
-    if (!confirm(`¿Eliminar al usuario "${usuario.name}" (${usuario.email})?`)) return;
+    if (!confirm(`¿Eliminar (baja lógica) al usuario "${usuario.name}" (${usuario.email})? Podrás consultarlo en la bitácora, pero ya no podrá iniciar sesión.`)) return;
     this.adminService.deleteUsuario(usuario.id).subscribe({
-      next: () => { this.usuarios = this.usuarios.filter(u => u.id !== usuario.id); },
+      next: () => {
+        this.usuarios = this.usuarios.filter(u => u.id !== usuario.id);
+        this.loadBitacora();
+      },
       error: () => alert('Error al eliminar usuario.')
     });
   }
 
+  toggleEstadoUsuario(usuario: AdminUser): void {
+    const nuevoEstado = !usuario.activo;
+    const verbo = nuevoEstado ? 'activar' : 'desactivar';
+    if (!confirm(`¿Deseas ${verbo} al usuario "${usuario.name}"?`)) return;
+
+    this.adminService.setUsuarioEstado(usuario.id, nuevoEstado).subscribe({
+      next: (updated) => {
+        usuario.activo = updated.activo;
+        this.loadBitacora();
+      },
+      error: () => alert(`Error al ${verbo} el usuario.`)
+    });
+  }
+
+  estadoLabel(usuario: AdminUser): string {
+    if (usuario.deleted_at) return 'Eliminado';
+    return usuario.activo ? 'Activo' : 'Inactivo';
+  }
+
   private emptyUserForm() {
     return { name: '', email: '', password: '', role: 'customer' };
+  }
+
+  // ─── Roles y permisos ──────────────────────────────────────────────────────
+  private loadRoles(): void {
+    this.loadingRoles = true;
+    this.adminService.getRoles().subscribe({
+      next: (data) => { this.roles = data; this.loadingRoles = false; },
+      error: ()     => { this.loadingRoles = false; }
+    });
+  }
+
+  private loadPermisos(): void {
+    this.adminService.getPermisos().subscribe(p => this.permisos = p);
+  }
+
+  selectRole(role: Role): void {
+    this.selectedRole   = role;
+    this.roleMsg   = '';
+    this.roleError = '';
+    this.loadingRolePermisos = true;
+    this.adminService.getPermisosByRole(role.id).subscribe({
+      next: (permisos) => {
+        this.selectedRolePermisoIds = new Set(permisos.map(p => p.id));
+        this.loadingRolePermisos = false;
+      },
+      error: () => { this.loadingRolePermisos = false; }
+    });
+  }
+
+  togglePermiso(permisoId: string): void {
+    if (this.selectedRolePermisoIds.has(permisoId)) this.selectedRolePermisoIds.delete(permisoId);
+    else this.selectedRolePermisoIds.add(permisoId);
+  }
+
+  saveRolePermisos(): void {
+    if (!this.selectedRole) return;
+    this.roleMsg   = '';
+    this.roleError = '';
+    this.savingRolePermisos = true;
+    this.adminService.updateRolePermisos(this.selectedRole.id, Array.from(this.selectedRolePermisoIds)).subscribe({
+      next: () => {
+        this.roleMsg = 'Permisos actualizados.';
+        this.savingRolePermisos = false;
+      },
+      error: (err) => {
+        this.roleError = err?.error?.message ?? 'Error al actualizar permisos.';
+        this.savingRolePermisos = false;
+      }
+    });
+  }
+
+  openNewRoleModal(): void {
+    this.newRoleForm  = { nombre: '', descripcion: '' };
+    this.newRoleError = '';
+    this.showNewRoleModal = true;
+  }
+
+  closeNewRoleModal(): void { this.showNewRoleModal = false; }
+
+  saveNewRole(): void {
+    this.newRoleError  = '';
+    this.savingNewRole = true;
+    this.adminService.createRole(this.newRoleForm).subscribe({
+      next: (role) => {
+        this.roles.push(role);
+        this.savingNewRole = false;
+        this.showNewRoleModal = false;
+      },
+      error: (err) => {
+        this.newRoleError  = err?.error?.message ?? 'Error al crear rol.';
+        this.savingNewRole = false;
+      }
+    });
+  }
+
+  // ─── Bitácora ──────────────────────────────────────────────────────────────
+  private loadBitacora(): void {
+    this.loadingBitacora = true;
+    this.adminService.getBitacora({
+      accion: this.bitacoraFiltroAccion || undefined,
+      page:   this.bitacoraPage,
+      limit:  this.bitacoraLimit,
+    }).subscribe({
+      next: (res) => {
+        this.bitacora     = res.data;
+        this.bitacoraTotal = res.total;
+        this.loadingBitacora = false;
+      },
+      error: () => { this.loadingBitacora = false; }
+    });
+  }
+
+  onBitacoraFiltroChange(): void {
+    this.bitacoraPage = 1;
+    this.loadBitacora();
+  }
+
+  bitacoraNextPage(): void {
+    if (this.bitacoraPage * this.bitacoraLimit >= this.bitacoraTotal) return;
+    this.bitacoraPage++;
+    this.loadBitacora();
+  }
+
+  bitacoraPrevPage(): void {
+    if (this.bitacoraPage <= 1) return;
+    this.bitacoraPage--;
+    this.loadBitacora();
+  }
+
+  accionLabel(accion: string): string {
+    return ACCION_LABELS[accion] ?? accion;
   }
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -387,5 +572,193 @@ export class AdminDashboardComponent implements OnInit {
       enviado: 'Enviado', entregado: 'Entregado', cancelado: 'Cancelado'
     };
     return m[s] ?? s;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // ESTADÍSTICAS — todo calculado en el cliente a partir de los datos reales
+  // ya cargados (compras, usuarios, productos). Nada inventado ni mock.
+  // ═══════════════════════════════════════════════════════════════════════
+
+  readonly UMBRAL_BAJO_STOCK = 5;
+  readonly MESES_INGRESOS_MIN = 6;
+
+  // ─── KPIs ───────────────────────────────────────────────────────────────
+  get kpiIngresosTotales(): number {
+    return this.compras
+      .filter(c => c.status !== 'cancelado')
+      .reduce((sum, c) => sum + c.total, 0);
+  }
+
+  get kpiComprasValidas(): number {
+    return this.compras.filter(c => c.status !== 'cancelado').length;
+  }
+
+  get kpiTicketPromedio(): number {
+    return this.kpiComprasValidas ? this.kpiIngresosTotales / this.kpiComprasValidas : 0;
+  }
+
+  get kpiUsuariosActivos(): number {
+    return this.usuarios.filter(u => u.activo).length;
+  }
+
+  get kpiProductosActivos(): number {
+    return this.productos.filter(p => p.activo).length;
+  }
+
+  get kpiBajoStock(): number {
+    return this.productos.filter(p => p.activo && p.stock <= this.UMBRAL_BAJO_STOCK).length;
+  }
+
+  formatMXN(n: number): string {
+    return '$' + Math.round(n).toLocaleString('es-MX');
+  }
+
+  // ─── Colores (paleta validada con el script de accesibilidad del skill dataviz) ──
+  private statusColor(status: string): string {
+    // [claro, oscuro] — pendiente/entregado/cancelado usan la paleta de estado
+    // (fija en ambos modos); procesando/enviado toman tonos categóricos.
+    const map: Record<string, [string, string]> = {
+      pendiente:  ['#fab219', '#fab219'],
+      procesando: ['#2a78d6', '#3987e5'],
+      enviado:    ['#1baf7a', '#199e70'],
+      entregado:  ['#0ca30c', '#0ca30c'],
+      cancelado:  ['#d03b3b', '#d03b3b'],
+    };
+    const pair = map[status] ?? ['#898781', '#898781'];
+    return this.isDark ? pair[1] : pair[0];
+  }
+
+  private roleColor(index: number): string {
+    const light = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'];
+    const dark  = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181'];
+    return (this.isDark ? dark : light)[index % light.length];
+  }
+
+  get colorSecuencial(): string {
+    return this.isDark ? '#3987e5' : '#2a78d6';
+  }
+
+  // ─── Compras por estado ─────────────────────────────────────────────────
+  get comprasPorEstado(): { status: string; label: string; count: number; color: string }[] {
+    return this.statusOptions.map(s => ({
+      status: s,
+      label:  this.statusLabel(s),
+      count:  this.compras.filter(c => c.status === s).length,
+      color:  this.statusColor(s),
+    }));
+  }
+
+  get maxComprasPorEstado(): number {
+    return Math.max(1, ...this.comprasPorEstado.map(e => e.count));
+  }
+
+  // ─── Ingresos por mes (compras no canceladas) ───────────────────────────
+  // Meses calendario, del más antiguo con compras reales al mes actual
+  // (mínimo 6 meses en el eje, máximo 12 para que no se sature).
+  get ingresosPorMes(): { label: string; amount: number }[] {
+    const hoy = new Date();
+    const finMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+
+    const validas = this.compras.filter(c => c.status !== 'cancelado');
+
+    let inicioMes = finMes;
+    if (validas.length) {
+      const minTs = Math.min(...validas.map(c => new Date(c.created_at).getTime()));
+      const minFecha = new Date(minTs);
+      inicioMes = new Date(minFecha.getFullYear(), minFecha.getMonth(), 1);
+    }
+
+    const mesesConDatos =
+      (finMes.getFullYear() - inicioMes.getFullYear()) * 12 +
+      (finMes.getMonth() - inicioMes.getMonth()) + 1;
+    const totalMeses = Math.min(12, Math.max(this.MESES_INGRESOS_MIN, mesesConDatos));
+
+    const buckets: { key: string; label: string; amount: number }[] = [];
+    for (let i = totalMeses - 1; i >= 0; i--) {
+      const d = new Date(finMes.getFullYear(), finMes.getMonth() - i, 1);
+      buckets.push({
+        key:    `${d.getFullYear()}-${d.getMonth()}`,
+        label:  d.toLocaleDateString('es-MX', { month: 'short', year: '2-digit' }),
+        amount: 0,
+      });
+    }
+
+    const byKey = new Map(buckets.map(b => [b.key, b]));
+    for (const c of validas) {
+      const d = new Date(c.created_at);
+      const bucket = byKey.get(`${d.getFullYear()}-${d.getMonth()}`);
+      if (bucket) bucket.amount += c.total;
+    }
+    return buckets;
+  }
+
+  get maxIngresoMensual(): number {
+    return Math.max(1, ...this.ingresosPorMes.map(d => d.amount));
+  }
+
+  // ─── Top 5 productos más vendidos (por unidades, compras no canceladas) ──
+  get topProductosVendidos(): { name: string; cantidad: number }[] {
+    const totals = new Map<string, number>();
+    for (const c of this.compras) {
+      if (c.status === 'cancelado') continue;
+      for (const item of c.compras_items ?? []) {
+        totals.set(item.name, (totals.get(item.name) ?? 0) + item.quantity);
+      }
+    }
+    return Array.from(totals.entries())
+      .map(([name, cantidad]) => ({ name, cantidad }))
+      .sort((a, b) => b.cantidad - a.cantidad)
+      .slice(0, 5);
+  }
+
+  get maxProductoVendido(): number {
+    return Math.max(1, ...this.topProductosVendidos.map(p => p.cantidad));
+  }
+
+  // ─── Usuarios por rol ────────────────────────────────────────────────────
+  get usuariosPorRol(): { rol: string; count: number; color: string }[] {
+    const nombresRoles = this.roles.length
+      ? this.roles.map(r => r.nombre)
+      : Array.from(new Set(this.usuarios.map(u => u.role)));
+    return nombresRoles.map((rol, i) => ({
+      rol,
+      count: this.usuarios.filter(u => u.role === rol).length,
+      color: this.roleColor(i),
+    }));
+  }
+
+  get maxUsuariosPorRol(): number {
+    return Math.max(1, ...this.usuariosPorRol.map(r => r.count));
+  }
+
+  // ─── Usuarios por estado (activo/inactivo — deleted_at ya se excluye en el backend) ──
+  get usuariosPorEstado(): { label: string; count: number; color: string }[] {
+    return [
+      { label: 'Activos',   count: this.usuarios.filter(u => u.activo).length,  color: '#0ca30c' },
+      { label: 'Inactivos', count: this.usuarios.filter(u => !u.activo).length, color: '#fab219' },
+    ];
+  }
+
+  get maxUsuariosPorEstado(): number {
+    return Math.max(1, ...this.usuariosPorEstado.map(e => e.count));
+  }
+
+  // ─── Versiones circulares (donut) de las gráficas de parte-del-todo ─────
+  // Top productos e ingresos por mes se quedan como barras a propósito:
+  // un donut para un ranking o una serie de tiempo sería engañoso.
+  get donutComprasPorEstado(): DonutSegment[] {
+    return buildDonutSegments(this.comprasPorEstado.map(e => ({
+      label: e.label, count: e.count, color: e.color,
+    })));
+  }
+
+  get donutUsuariosPorRol(): DonutSegment[] {
+    return buildDonutSegments(this.usuariosPorRol.map(r => ({
+      label: r.rol.charAt(0).toUpperCase() + r.rol.slice(1), count: r.count, color: r.color,
+    })));
+  }
+
+  get donutUsuariosPorEstado(): DonutSegment[] {
+    return buildDonutSegments(this.usuariosPorEstado);
   }
 }

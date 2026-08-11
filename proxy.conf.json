@@ -1,6 +1,6 @@
 {
   "/api": {
-    "target": "https://backend-chaac-xanab.vercel.app",
+    "target": "http://localhost:3000",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "info"

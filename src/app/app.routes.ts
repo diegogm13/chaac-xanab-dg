@@ -49,6 +49,10 @@ export const routes: Routes = [
     path: 'terminos',
     loadComponent: () => import('./Components/terminos-uso/terminos-uso.component').then(m => m.TerminosUsoComponent),
   },
+  {
+    path: 'contacto',
+    loadComponent: () => import('./Components/contacto/contacto.component').then(m => m.ContactoComponent),
+  },
   // ── Catch-all de categorías — SIEMPRE al final ─────────────────────────────
   {
     path: ':categoria',

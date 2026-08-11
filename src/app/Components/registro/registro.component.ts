@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../Services/auth.service';
 import { WebAuthnService } from '../../Services/webauthn.service';
+import { passwordPolicyError, PASSWORD_POLICY_HINT } from '../../utils/password-policy';
 
 @Component({
   selector: 'app-registro',
@@ -26,6 +27,8 @@ export class RegistroComponent implements OnInit {
   biometricRegistered = false;
   biometricErrorMsg   = '';
 
+  readonly passwordHint = PASSWORD_POLICY_HINT;
+
   constructor(
     private authService: AuthService,
     private webAuthn:    WebAuthnService,
@@ -42,8 +45,9 @@ export class RegistroComponent implements OnInit {
       this.errorMsg = 'Por favor completa todos los campos.';
       return;
     }
-    if (this.password.length < 6) {
-      this.errorMsg = 'La contraseña debe tener al menos 6 caracteres.';
+    const passwordError = passwordPolicyError(this.password);
+    if (passwordError) {
+      this.errorMsg = passwordError;
       return;
     }
     if (this.password !== this.confirmPassword) {

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Product, Compra, Categoria } from '../models/product.model';
 
@@ -8,7 +8,46 @@ export interface AdminUser {
   name: string;
   email: string;
   role: string;
+  activo: boolean;
+  deleted_at: string | null;
   created_at: string;
+}
+
+export interface Role {
+  id: string;
+  nombre: string;
+  descripcion?: string;
+  created_at: string;
+}
+
+export interface Permiso {
+  id: string;
+  codigo: string;
+  descripcion?: string;
+}
+
+export interface BitacoraEntry {
+  id: string;
+  usuario_id: string | null;
+  usuario_email: string | null;
+  accion: string;
+  detalle: string | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
+}
+
+export interface BitacoraPage {
+  data: BitacoraEntry[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface BitacoraFiltros {
+  accion?: string;
+  page?: number;
+  limit?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -61,6 +100,40 @@ export class AdminService {
 
   deleteUsuario(id: string): Observable<{ message: string }> {
     return this.http.delete<{ message: string }>(`${this.BASE}/usuarios/${id}`);
+  }
+
+  setUsuarioEstado(id: string, activo: boolean): Observable<AdminUser> {
+    return this.http.patch<AdminUser>(`${this.BASE}/usuarios/${id}/estado`, { activo });
+  }
+
+  // ─── Roles y permisos ────────────────────────────────────────────────────────
+  getRoles(): Observable<Role[]> {
+    return this.http.get<Role[]>(`${this.BASE}/roles`);
+  }
+
+  createRole(data: { nombre: string; descripcion?: string }): Observable<Role> {
+    return this.http.post<Role>(`${this.BASE}/roles`, data);
+  }
+
+  getPermisos(): Observable<Permiso[]> {
+    return this.http.get<Permiso[]>(`${this.BASE}/permisos`);
+  }
+
+  getPermisosByRole(roleId: string): Observable<Permiso[]> {
+    return this.http.get<Permiso[]>(`${this.BASE}/roles/${roleId}/permisos`);
+  }
+
+  updateRolePermisos(roleId: string, permisoIds: string[]): Observable<Permiso[]> {
+    return this.http.put<Permiso[]>(`${this.BASE}/roles/${roleId}/permisos`, { permisoIds });
+  }
+
+  // ─── Bitácora ────────────────────────────────────────────────────────────────
+  getBitacora(filtros: BitacoraFiltros = {}): Observable<BitacoraPage> {
+    let params = new HttpParams();
+    if (filtros.accion) params = params.set('accion', filtros.accion);
+    if (filtros.page)   params = params.set('page', filtros.page);
+    if (filtros.limit)  params = params.set('limit', filtros.limit);
+    return this.http.get<BitacoraPage>(`${this.BASE}/bitacora`, { params });
   }
 
   // ─── Categorías ──────────────────────────────────────────────────────────────

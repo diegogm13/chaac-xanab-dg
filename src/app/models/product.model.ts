@@ -22,6 +22,13 @@ export interface Product {
   stock: number;
   activo: boolean;
   categorias?: { id: string; slug: string; name: string };
+  // Campos opcionales que llegan cuando el resultado viene del buscador inteligente
+  // (Elasticsearch). "demo" marca productos de ejemplo que no existen en el catálogo
+  // real y por lo tanto no se pueden agregar al carrito.
+  demo?: boolean;
+  marca?: string;
+  color?: string;
+  genero?: string;
 }
 
 export interface CompraItem {

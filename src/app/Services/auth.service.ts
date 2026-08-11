@@ -93,6 +93,8 @@ export class AuthService {
   }
 
   logout(): void {
+    // Deja constancia en la bitácora; el token es stateless y se limpia localmente sin esperar respuesta.
+    this.http.post(`${API}/logout`, {}).subscribe({ error: () => {} });
     this.removeToken();
   }
 

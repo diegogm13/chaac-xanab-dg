@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, PLATFORM_ID, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, PLATFORM_ID, inject, HostListener } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule, NavigationEnd } from '@angular/router';
@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 import { AuthService } from './Services/auth.service';
 import { CartService } from './Services/cart.service';
 import { SearchService } from './Services/search.service';
+import { ThemeService } from './Services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -21,6 +22,8 @@ export class AppComponent implements OnInit, OnDestroy {
   isLoggedIn  = false;
   userName    = '';
   isAdminRoute = false;
+  isDark      = false;
+  menuOpen    = false;
 
   private subs = new Subscription();
   private platformId = inject(PLATFORM_ID);
@@ -29,13 +32,15 @@ export class AppComponent implements OnInit, OnDestroy {
     private router: Router,
     public authService: AuthService,
     public cartService: CartService,
-    private searchService: SearchService
+    private searchService: SearchService,
+    private themeService: ThemeService
   ) {
     this.router.events
       .pipe(filter(e => e instanceof NavigationEnd))
       .subscribe((e: any) => {
         this.isAdminRoute = e.urlAfterRedirects.startsWith('/admin');
         this.refreshAuth();
+        this.closeMenu();
       });
   }
 
@@ -43,11 +48,37 @@ export class AppComponent implements OnInit, OnDestroy {
     this.isAdminRoute = this.router.url.startsWith('/admin');
     this.refreshAuth();
     this.handleSupabaseHashRedirect();
+    this.themeService.init();
+    this.isDark = this.themeService.isDark;
     this.subs.add(
       this.cartService.cart$
         .pipe(map(() => this.cartService.getCount()))
         .subscribe(count => this.cartCount = count)
     );
+  }
+
+  toggleTheme(): void {
+    this.isDark = this.themeService.toggle();
+  }
+
+  toggleMenu(): void {
+    this.menuOpen = !this.menuOpen;
+    this.syncBodyScroll();
+  }
+
+  closeMenu(): void {
+    this.menuOpen = false;
+    this.syncBodyScroll();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.menuOpen) this.closeMenu();
+  }
+
+  private syncBodyScroll(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    document.body.classList.toggle('menu-open-lock', this.menuOpen);
   }
 
   ngOnDestroy(): void { this.subs.unsubscribe(); }

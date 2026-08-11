@@ -66,7 +66,7 @@
 .empty-cart {
   text-align: center;
   padding: 100px 24px;
-  background: var(--color-gray-100);
+  background: var(--surface-alt);
   min-height: 60vh;
   display: flex;
   flex-direction: column;
@@ -93,7 +93,7 @@
 
 .empty-cart p {
   font-size: 16px;
-  color: var(--color-gray-600);
+  color: var(--text-muted);
   margin-bottom: 32px;
 }
 
@@ -120,11 +120,11 @@
   grid-template-columns: 100px 1fr auto;
   gap: 20px;
   align-items: center;
-  background: var(--color-white);
+  background: var(--surface);
   border-radius: 12px;
   padding: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  transition: box-shadow 0.2s;
+  transition: box-shadow 0.2s, background 0.25s;
 }
 
 .cart-item:hover {
@@ -136,7 +136,7 @@
   height: 100px;
   border-radius: 8px;
   overflow: hidden;
-  background: var(--color-gray-100);
+  background: var(--surface-alt);
   flex-shrink: 0;
 }
 
@@ -155,7 +155,7 @@
 .item-name {
   font-size: 16px;
   font-weight: 700;
-  color: var(--color-black);
+  color: var(--text);
 }
 
 .item-meta {
@@ -166,7 +166,7 @@
 .item-price {
   font-size: 18px;
   font-weight: 700;
-  color: var(--color-black);
+  color: var(--text);
 }
 
 .item-controls {
@@ -179,7 +179,7 @@
 .qty-control {
   display: flex;
   align-items: center;
-  border: 2px solid var(--color-gray-300);
+  border: 2px solid var(--border);
   border-radius: 30px;
   overflow: hidden;
 }
@@ -187,7 +187,8 @@
 .qty-btn {
   width: 36px;
   height: 36px;
-  background: var(--color-gray-100);
+  background: var(--surface-alt);
+  color: var(--text);
   border: none;
   font-size: 18px;
   font-weight: 600;
@@ -199,7 +200,7 @@
 }
 
 .qty-btn:hover {
-  background: var(--color-gray-300);
+  background: var(--border);
 }
 
 .qty-value {
@@ -212,7 +213,7 @@
 .item-subtotal {
   font-size: 16px;
   font-weight: 700;
-  color: var(--color-black);
+  color: var(--text);
 }
 
 .btn-remove {
@@ -233,7 +234,7 @@
 
 /* ===== RESUMEN ===== */
 .cart-summary {
-  background: var(--color-white);
+  background: var(--surface);
   border-radius: 16px;
   padding: 32px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
@@ -248,20 +249,20 @@
   letter-spacing: 2px;
   margin-bottom: 24px;
   padding-bottom: 16px;
-  border-bottom: 2px solid var(--color-black);
+  border-bottom: 2px solid var(--text);
 }
 
 .summary-row {
   display: flex;
   justify-content: space-between;
   font-size: 14px;
-  color: var(--color-gray-600);
+  color: var(--text-muted);
   margin-bottom: 10px;
 }
 
 .summary-divider {
   height: 1px;
-  background: var(--color-gray-300);
+  background: var(--border);
   margin: 16px 0;
 }
 
@@ -276,8 +277,8 @@
 .btn-checkout {
   display: block;
   width: 100%;
-  background: var(--color-black);
-  color: var(--color-white);
+  background: var(--text);
+  color: var(--bg);
   padding: 16px 24px;
   border-radius: 30px;
   border: none;
@@ -291,12 +292,12 @@
 }
 
 .btn-checkout:hover {
-  background: var(--color-gray-600);
+  background: var(--text-muted);
   transform: scale(1.02);
 }
 
 .login-required {
-  background: var(--color-gray-100);
+  background: var(--surface-alt);
   border-radius: 12px;
   padding: 20px;
   text-align: center;
@@ -305,7 +306,7 @@
 
 .login-required p {
   font-size: 14px;
-  color: var(--color-gray-600);
+  color: var(--text-muted);
   margin-bottom: 14px;
 }
 
@@ -320,13 +321,13 @@
 }
 
 .btn-continue:hover {
-  color: var(--color-black);
+  color: var(--text);
 }
 
 .btn-primary {
   display: inline-block;
-  background: var(--color-black);
-  color: var(--color-white);
+  background: var(--text);
+  color: var(--bg);
   padding: 16px 40px;
   border-radius: 30px;
   border: none;
@@ -337,13 +338,13 @@
 }
 
 .btn-primary:hover {
-  background: var(--color-gray-600);
+  background: var(--text-muted);
   transform: scale(1.05);
 }
 
 /* ===== DIRECCIÓN DE ENVÍO ===== */
 .address-section {
-  background: var(--color-white);
+  background: var(--surface);
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
@@ -356,7 +357,7 @@
   text-transform: uppercase;
   margin-bottom: 20px;
   padding-bottom: 12px;
-  border-bottom: 2px solid var(--color-black);
+  border-bottom: 2px solid var(--text);
 }
 
 .address-grid {
@@ -382,16 +383,18 @@
 }
 
 .field-group input {
-  border: 1.5px solid var(--color-gray-300);
+  border: 1.5px solid var(--border);
   border-radius: 8px;
   padding: 10px 12px;
   font-size: 14px;
   font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
   outline: none;
   transition: border-color 0.2s;
 }
 
-.field-group input:focus { border-color: var(--color-black); }
+.field-group input:focus { border-color: var(--text); }
 
 /* ===== ERROR ===== */
 .error-msg {

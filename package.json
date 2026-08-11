@@ -1,6 +1,9 @@
 {
-  "name": "mi-proyecto-angular",
-  "version": "0.0.0",
+  "name": "@diegogm13/mi-proyecto-angular",
+  "version": "1.0.0",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -21,7 +24,6 @@
       }
     ]
   },
-  "private": true,
   "packageManager": "npm@10.9.3",
   "dependencies": {
     "@angular/animations": "^21.1.3",

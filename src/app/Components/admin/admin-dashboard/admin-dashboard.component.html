@@ -4,12 +4,18 @@
   <h1>PANEL DE ADMINISTRACIÓN</h1>
   <div class="admin-header-actions">
     <a routerLink="/" class="admin-btn-store">← Ver tienda</a>
+    <button class="admin-btn-store" (click)="toggleTheme()">
+      {{ isDark ? '☀️ Modo claro' : '🌙 Modo oscuro' }}
+    </button>
     <button class="admin-btn-logout" (click)="logout()">Cerrar sesión</button>
   </div>
 </div>
 
 <!-- TABS -->
 <div class="tabs-bar">
+  <button class="tab-btn" [class.active]="activeTab === 'estadisticas'" (click)="setTab('estadisticas')">
+    Estadísticas
+  </button>
   <button class="tab-btn" [class.active]="activeTab === 'categorias'" (click)="setTab('categorias')">
     Categorías
   </button>
@@ -22,9 +28,156 @@
   <button class="tab-btn" [class.active]="activeTab === 'usuarios'" (click)="setTab('usuarios')">
     Usuarios
   </button>
+  <button class="tab-btn" [class.active]="activeTab === 'roles'" (click)="setTab('roles')">
+    Roles y permisos
+  </button>
+  <button class="tab-btn" [class.active]="activeTab === 'bitacora'" (click)="setTab('bitacora')">
+    Bitácora
+  </button>
 </div>
 
 <div class="tab-content">
+
+  <!-- ═══ TAB ESTADÍSTICAS ═══ -->
+  @if (activeTab === 'estadisticas') {
+    <div class="tab-pane">
+      <div class="pane-bar">
+        <h2 class="pane-title">Estadísticas</h2>
+      </div>
+
+      @if (loadingCompras || loadingUsers || loadingProds) {
+        <p class="loading-txt">Cargando estadísticas...</p>
+      } @else {
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-tile">
+            <p class="kpi-label">Ingresos totales</p>
+            <p class="kpi-value">{{ formatMXN(kpiIngresosTotales) }}</p>
+            <p class="kpi-sub">{{ kpiComprasValidas }} compra(s) válida(s)</p>
+          </div>
+          <div class="kpi-tile">
+            <p class="kpi-label">Ticket promedio</p>
+            <p class="kpi-value">{{ formatMXN(kpiTicketPromedio) }}</p>
+            <p class="kpi-sub">por compra no cancelada</p>
+          </div>
+          <div class="kpi-tile">
+            <p class="kpi-label">Compras totales</p>
+            <p class="kpi-value">{{ compras.length }}</p>
+            <p class="kpi-sub">de todos los estados</p>
+          </div>
+          <div class="kpi-tile">
+            <p class="kpi-label">Usuarios activos</p>
+            <p class="kpi-value">{{ kpiUsuariosActivos }}</p>
+            <p class="kpi-sub">de {{ usuarios.length }} en total</p>
+          </div>
+          <div class="kpi-tile">
+            <p class="kpi-label">Productos activos</p>
+            <p class="kpi-value">{{ kpiProductosActivos }}</p>
+            <p class="kpi-sub">de {{ productos.length }} en catálogo</p>
+          </div>
+          <div class="kpi-tile" [class.kpi-alert]="kpiBajoStock > 0">
+            <p class="kpi-label">Stock bajo</p>
+            <p class="kpi-value">{{ kpiBajoStock }}</p>
+            <p class="kpi-sub">≤ {{ UMBRAL_BAJO_STOCK }} unidades</p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+
+          <!-- Compras por estado -->
+          <figure class="chart-card">
+            <figcaption class="chart-title">Compras por estado</figcaption>
+            @if (compras.length === 0) {
+              <p class="chart-empty">Todavía no hay compras registradas.</p>
+            } @else {
+              <app-donut-chart
+                [segments]="donutComprasPorEstado"
+                [centerValue]="compras.length"
+                centerLabel="compras">
+              </app-donut-chart>
+            }
+          </figure>
+
+          <!-- Usuarios por rol -->
+          <figure class="chart-card">
+            <figcaption class="chart-title">Usuarios por rol</figcaption>
+            @if (usuarios.length === 0) {
+              <p class="chart-empty">Todavía no hay usuarios registrados.</p>
+            } @else {
+              <app-donut-chart
+                [segments]="donutUsuariosPorRol"
+                [centerValue]="usuarios.length"
+                centerLabel="usuarios">
+              </app-donut-chart>
+            }
+          </figure>
+
+          <!-- Usuarios por estado -->
+          <figure class="chart-card">
+            <figcaption class="chart-title">Usuarios: activos vs. inactivos</figcaption>
+            @if (usuarios.length === 0) {
+              <p class="chart-empty">Todavía no hay usuarios registrados.</p>
+            } @else {
+              <app-donut-chart
+                [segments]="donutUsuariosPorEstado"
+                [centerValue]="usuarios.length"
+                centerLabel="usuarios">
+              </app-donut-chart>
+            }
+          </figure>
+
+          <!-- Top productos vendidos -->
+          <figure class="chart-card">
+            <figcaption class="chart-title">Top 5 productos más vendidos</figcaption>
+            @if (topProductosVendidos.length === 0) {
+              <p class="chart-empty">Todavía no hay ventas registradas.</p>
+            } @else {
+              <div class="hbar-chart">
+                @for (p of topProductosVendidos; track p.name) {
+                  <div class="hbar-row">
+                    <span class="hbar-label hbar-label-wide" [title]="p.name">{{ p.name }}</span>
+                    <div class="hbar-track">
+                      <div class="hbar-fill"
+                           [style.width.%]="p.cantidad / maxProductoVendido * 100"
+                           [style.background]="colorSecuencial"
+                           [title]="p.name + ': ' + p.cantidad + ' unidades'">
+                      </div>
+                    </div>
+                    <span class="hbar-value">{{ p.cantidad }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </figure>
+
+          <!-- Ingresos por mes -->
+          <figure class="chart-card chart-card-wide">
+            <figcaption class="chart-title">Ingresos por mes</figcaption>
+            @if (kpiIngresosTotales === 0) {
+              <p class="chart-empty">Todavía no hay ingresos registrados.</p>
+            } @else {
+              <div class="vbar-chart">
+                @for (d of ingresosPorMes; track d.label) {
+                  <div class="vbar-col">
+                    <div class="vbar-track">
+                      <div class="vbar-fill"
+                           [style.height.%]="d.amount / maxIngresoMensual * 100"
+                           [style.background]="colorSecuencial"
+                           [title]="d.label + ': ' + formatMXN(d.amount)">
+                      </div>
+                    </div>
+                    <span class="vbar-label">{{ d.label }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </figure>
+
+        </div>
+      }
+    </div>
+  }
 
   <!-- ═══ TAB CATEGORÍAS ═══ -->
   @if (activeTab === 'categorias') {
@@ -191,25 +344,148 @@
                 <th>Nombre</th>
                 <th>Correo</th>
                 <th>Rol</th>
+                <th>Estado</th>
                 <th>Registro</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
               @for (u of usuarios; track u.id) {
-                <tr>
+                <tr [class.inactive]="!u.activo">
                   <td>{{ u.name }}</td>
                   <td>{{ u.email }}</td>
                   <td><span class="role-badge" [class.admin]="u.role === 'admin'">{{ u.role }}</span></td>
+                  <td>
+                    <span class="status-dot" [class.on]="u.activo">{{ estadoLabel(u) }}</span>
+                  </td>
                   <td>{{ u.created_at | date:'mediumDate' }}</td>
                   <td class="actions-cell">
                     <button class="btn-edit"   (click)="openEditUserModal(u)">Editar</button>
+                    <button class="btn-toggle" (click)="toggleEstadoUsuario(u)">
+                      {{ u.activo ? 'Desactivar' : 'Activar' }}
+                    </button>
                     <button class="btn-delete" (click)="deleteUsuario(u)">Eliminar</button>
                   </td>
                 </tr>
               }
             </tbody>
           </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ═══ TAB ROLES Y PERMISOS ═══ -->
+  @if (activeTab === 'roles') {
+    <div class="tab-pane">
+      <div class="pane-bar">
+        <h2 class="pane-title">Roles ({{ roles.length }})</h2>
+        <button class="btn-new" (click)="openNewRoleModal()">+ Nuevo rol</button>
+      </div>
+
+      @if (loadingRoles) { <p class="loading-txt">Cargando...</p> }
+
+      @if (!loadingRoles) {
+        <div class="roles-layout">
+          <div class="roles-list">
+            @for (r of roles; track r.id) {
+              <button
+                class="role-list-item"
+                [class.active]="selectedRole?.id === r.id"
+                (click)="selectRole(r)">
+                <span class="role-badge" [class.admin]="r.nombre === 'admin'">{{ r.nombre }}</span>
+                @if (r.descripcion) { <span class="role-desc">{{ r.descripcion }}</span> }
+              </button>
+            }
+          </div>
+
+          <div class="permisos-panel">
+            @if (!selectedRole) {
+              <p class="loading-txt">Selecciona un rol para ver y editar sus permisos.</p>
+            }
+            @if (selectedRole) {
+              <h3 class="permisos-title">Permisos de "{{ selectedRole.nombre }}"</h3>
+
+              @if (loadingRolePermisos) { <p class="loading-txt">Cargando permisos...</p> }
+
+              @if (!loadingRolePermisos) {
+                <div class="permisos-checklist">
+                  @for (p of permisos; track p.id) {
+                    <label class="permiso-item">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedRolePermisoIds.has(p.id)"
+                        (change)="togglePermiso(p.id)" />
+                      <span>
+                        <strong>{{ p.codigo }}</strong>
+                        @if (p.descripcion) { <small> — {{ p.descripcion }}</small> }
+                      </span>
+                    </label>
+                  }
+                </div>
+
+                @if (roleMsg)   { <p class="msg-success">{{ roleMsg }}</p> }
+                @if (roleError) { <p class="msg-error">{{ roleError }}</p> }
+
+                <button class="btn-save" [disabled]="savingRolePermisos" (click)="saveRolePermisos()">
+                  {{ savingRolePermisos ? 'Guardando...' : 'Guardar permisos' }}
+                </button>
+              }
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ═══ TAB BITÁCORA ═══ -->
+  @if (activeTab === 'bitacora') {
+    <div class="tab-pane">
+      <div class="pane-bar">
+        <h2 class="pane-title">Bitácora de auditoría ({{ bitacoraTotal }})</h2>
+        <select class="status-select" [(ngModel)]="bitacoraFiltroAccion" (change)="onBitacoraFiltroChange()">
+          <option value="">Todas las acciones</option>
+          @for (a of accionesBitacora; track a) {
+            <option [value]="a">{{ accionLabel(a) }}</option>
+          }
+        </select>
+      </div>
+
+      @if (loadingBitacora) { <p class="loading-txt">Cargando...</p> }
+
+      @if (!loadingBitacora) {
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Usuario</th>
+                <th>Acción</th>
+                <th>IP</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of bitacora; track b.id) {
+                <tr>
+                  <td>{{ b.created_at | date:'short' }}</td>
+                  <td>{{ b.usuario_email || '—' }}</td>
+                  <td><span class="role-badge">{{ accionLabel(b.accion) }}</span></td>
+                  <td><code>{{ b.ip_address || '—' }}</code></td>
+                  <td>{{ b.detalle || '—' }}</td>
+                </tr>
+              }
+              @empty {
+                <tr><td colspan="5" class="loading-txt">Sin registros.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <button class="btn-cancel" [disabled]="bitacoraPage <= 1" (click)="bitacoraPrevPage()">← Anterior</button>
+          <span>Página {{ bitacoraPage }}</span>
+          <button class="btn-cancel" [disabled]="bitacoraPage * bitacoraLimit >= bitacoraTotal" (click)="bitacoraNextPage()">Siguiente →</button>
         </div>
       }
     </div>
@@ -238,14 +514,15 @@
           @if (!editingUser) {
             <div class="field-group wide">
               <label>Contraseña *</label>
-              <input type="password" [(ngModel)]="userForm.password" placeholder="Mínimo 6 caracteres" />
+              <input type="password" [(ngModel)]="userForm.password" placeholder="Mín. 8 caracteres, mayúscula, número y símbolo" />
             </div>
           }
           <div class="field-group">
             <label>Rol</label>
             <select [(ngModel)]="userForm.role">
-              <option value="customer">customer</option>
-              <option value="admin">admin</option>
+              @for (r of roles; track r.id) {
+                <option [value]="r.nombre">{{ r.nombre }}</option>
+              }
             </select>
           </div>
         </div>
@@ -396,6 +673,37 @@
         <button class="btn-cancel" (click)="closeModal()">Cancelar</button>
         <button class="btn-save" [disabled]="savingProduct" (click)="saveProduct()">
           {{ savingProduct ? 'Guardando...' : (editingProduct ? 'Actualizar' : 'Crear') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ═══ MODAL NUEVO ROL ═══ -->
+@if (showNewRoleModal) {
+  <div class="modal-overlay" (click)="closeNewRoleModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Nuevo rol</h3>
+        <button class="modal-close" (click)="closeNewRoleModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-grid">
+          <div class="field-group wide">
+            <label>Nombre *</label>
+            <input type="text" [(ngModel)]="newRoleForm.nombre" placeholder="soporte" />
+          </div>
+          <div class="field-group wide">
+            <label>Descripción</label>
+            <input type="text" [(ngModel)]="newRoleForm.descripcion" placeholder="Atención a clientes" />
+          </div>
+        </div>
+        @if (newRoleError) { <p class="msg-error">{{ newRoleError }}</p> }
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeNewRoleModal()">Cancelar</button>
+        <button class="btn-save" [disabled]="savingNewRole" (click)="saveNewRole()">
+          {{ savingNewRole ? 'Guardando...' : 'Crear' }}
         </button>
       </div>
     </div>

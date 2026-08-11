@@ -24,36 +24,66 @@
         <img src="assets/logo-chaac-xanab.png" alt="CHAAC XANAB Logo" class="brand-logo" />
       </a>
 
-      <ul class="nav-menu">
-        <li><a routerLink="/nuevo"    class="nav-link" routerLinkActive="nav-link-active">Nuevo</a></li>
-        <li><a routerLink="/hombre"   class="nav-link" routerLinkActive="nav-link-active">Hombre</a></li>
-        <li><a routerLink="/mujer"    class="nav-link" routerLinkActive="nav-link-active">Mujer</a></li>
-        <li><a routerLink="/ninos"    class="nav-link" routerLinkActive="nav-link-active">Niños</a></li>
-        <li><a routerLink="/ofertas"  class="nav-link" routerLinkActive="nav-link-active">Ofertas</a></li>
-        <li><a routerLink="/snkrs"    class="nav-link" routerLinkActive="nav-link-active">SNKRS</a></li>
-      </ul>
+      <div class="nav-actions">
+        <div class="search-box">
+          <span>🔍</span>
+          <input
+            type="text"
+            placeholder="Buscar productos..."
+            class="search-input"
+            [(ngModel)]="searchTerm"
+            (input)="onSearch()" />
+          @if (searchTerm) {
+            <button class="clear-search" (click)="clearSearch()">✕</button>
+          }
+        </div>
 
-      <div class="search-box">
-        <span>🔍</span>
-        <input
-          type="text"
-          placeholder="Buscar productos..."
-          class="search-input"
-          [(ngModel)]="searchTerm"
-          (input)="onSearch()" />
-        @if (searchTerm) {
-          <button class="clear-search" (click)="clearSearch()">✕</button>
-        }
+        <button
+          type="button"
+          class="theme-toggle"
+          (click)="toggleTheme()"
+          [attr.aria-label]="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          title="Cambiar tema">
+          {{ isDark ? '☀️' : '🌙' }}
+        </button>
+
+        <a routerLink="/carrito" class="cart-icon">
+          🛒
+          @if (cartCount > 0) {
+            <span class="cart-badge">{{ cartCount }}</span>
+          }
+        </a>
+
+        <button
+          type="button"
+          class="hamburger-btn"
+          [class.hamburger-btn-hidden]="menuOpen"
+          (click)="toggleMenu()"
+          [attr.aria-expanded]="menuOpen"
+          [attr.tabindex]="menuOpen ? -1 : 0"
+          aria-label="Abrir menú de navegación"
+          aria-controls="drawer-menu"
+          title="Menú">
+          ☰
+        </button>
       </div>
-
-      <a routerLink="/carrito" class="cart-icon">
-        🛒
-        @if (cartCount > 0) {
-          <span class="cart-badge">{{ cartCount }}</span>
-        }
-      </a>
     </div>
   </nav>
+
+  <!-- OVERLAY + MENÚ LATERAL -->
+  <div class="menu-overlay" [class.menu-overlay-visible]="menuOpen" (click)="closeMenu()"></div>
+  <aside id="drawer-menu" class="drawer-menu" [class.drawer-menu-open]="menuOpen" aria-label="Menú de navegación">
+    <button type="button" class="drawer-close" (click)="closeMenu()" aria-label="Cerrar menú">✕</button>
+    <ul class="drawer-links">
+      <li><a routerLink="/" [routerLinkActiveOptions]="{exact: true}" class="nav-link" routerLinkActive="nav-link-active" (click)="closeMenu(); clearSearch()">Inicio</a></li>
+      <li><a routerLink="/nuevo"   class="nav-link" routerLinkActive="nav-link-active" (click)="closeMenu()">Nuevo</a></li>
+      <li><a routerLink="/hombre"  class="nav-link" routerLinkActive="nav-link-active" (click)="closeMenu()">Hombre</a></li>
+      <li><a routerLink="/mujer"   class="nav-link" routerLinkActive="nav-link-active" (click)="closeMenu()">Mujer</a></li>
+      <li><a routerLink="/ninos"   class="nav-link" routerLinkActive="nav-link-active" (click)="closeMenu()">Niños</a></li>
+      <li><a routerLink="/ofertas" class="nav-link" routerLinkActive="nav-link-active" (click)="closeMenu()">Ofertas</a></li>
+      <li><a routerLink="/snkrs"   class="nav-link" routerLinkActive="nav-link-active" (click)="closeMenu()">SNKRS</a></li>
+    </ul>
+  </aside>
 
 }
 
@@ -82,7 +112,7 @@
           <li><a href="javascript:void(0)">Envíos y entregas</a></li>
           <li><a href="javascript:void(0)">Devoluciones</a></li>
           <li><a href="javascript:void(0)">Opciones de pago</a></li>
-          <li><a href="javascript:void(0)">Contáctanos</a></li>
+          <li><a routerLink="/contacto">Contáctanos</a></li>
         </ul>
       </div>
       <div>

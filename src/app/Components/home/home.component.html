@@ -31,22 +31,44 @@
       <div class="container">
         <div class="search-header">
           <h2 class="search-title">Resultados para "{{ searchTerm }}"</h2>
-          <p class="search-count">{{ searchResults.length }} productos encontrados</p>
+          @if (!searchLoading) {
+            <p class="search-count">
+              {{ ownResults.length > 0 ? ownResults.length + ' productos en nuestra tienda' : externalResults.length + ' productos en tiendas externas' }}
+            </p>
+          }
         </div>
 
-        @if (searchResults.length === 0) {
+        @if (searchLoading) {
+          <div class="loading-state">
+            <p>Buscando...</p>
+          </div>
+        } @else if (searchError) {
+          <div class="no-results">
+            <div class="no-results-icon">⚠️</div>
+            <h3>Ocurrió un error al buscar</h3>
+            <p>No pudimos completar la búsqueda. Revisa tu conexión e intenta de nuevo.</p>
+            <button class="btn-primary" (click)="retrySearch()">Reintentar</button>
+          </div>
+        } @else if (!hasSearchResults) {
           <div class="no-results">
             <div class="no-results-icon">😕</div>
             <h3>No encontramos "{{ searchTerm }}"</h3>
-            <p>Intenta con otro término o explora nuestras categorías.</p>
+            <p>No encontramos productos relacionados en tiendas externas.</p>
             <button class="btn-primary" (click)="clearSearch()">Ver todos</button>
           </div>
-        } @else {
+        } @else if (ownResults.length > 0) {
           <div class="products-grid">
-            @for (product of searchResults; track product.id) {
-              <div class="product-card">
+            @for (product of ownResults; track product.id) {
+              <div class="product-card" [class.demo-product-card]="product.demo">
+                @if (product.demo) {
+                  <span class="demo-badge">Producto de ejemplo</span>
+                }
                 <div class="product-image-container">
-                  <img [src]="product.image_url" [alt]="product.name" class="product-image" />
+                  @if (product.image_url) {
+                    <img [src]="product.image_url" [alt]="product.name" class="product-image" />
+                  } @else {
+                    <div class="product-image-placeholder">Sin imagen</div>
+                  }
                   @if (product.badge) {
                     <span class="product-badge" [class]="product.badge">
                       {{ badgeLabel(product.badge) }}
@@ -68,16 +90,63 @@
                   </div>
                   <div class="product-footer">
                     <span class="product-price">${{ product.price }}</span>
-                    <button class="btn-add-cart"
-                      [class.added]="addedToCart[product.id + (selectedSizes[product.id] || '')]"
-                      [disabled]="!selectedSizes[product.id]"
-                      (click)="addToCart(product, selectedSizes[product.id])">
-                      {{ addedToCart[product.id + (selectedSizes[product.id] || '')] ? '✓ Agregado' : 'Agregar' }}
-                    </button>
+                    @if (product.demo) {
+                      <span class="demo-not-purchasable">No disponible para compra</span>
+                    } @else {
+                      <button class="btn-add-cart"
+                        [class.added]="addedToCart[product.id + (selectedSizes[product.id] || '')]"
+                        [disabled]="!selectedSizes[product.id]"
+                        (click)="addToCart(product, selectedSizes[product.id])">
+                        {{ addedToCart[product.id + (selectedSizes[product.id] || '')] ? '✓ Agregado' : 'Agregar' }}
+                      </button>
+                    }
                   </div>
                 </div>
               </div>
             }
+          </div>
+        } @else {
+          <div class="external-products-section">
+            <h3 class="external-products-title">Productos encontrados en tiendas externas</h3>
+            <div class="products-grid">
+              @for (product of externalResults; track product.externalId) {
+                <div class="product-card external-product-card">
+                  <span class="external-badge">Disponible en tienda externa</span>
+                  <div class="product-image-container">
+                    @if (product.imageUrl) {
+                      <img [src]="product.imageUrl" [alt]="product.name" class="product-image" />
+                    } @else {
+                      <div class="product-image-placeholder">Sin imagen</div>
+                    }
+                  </div>
+                  <div class="product-info">
+                    <p class="product-name">{{ product.name }}</p>
+                    @if (product.brand) {
+                      <p class="product-description">{{ product.brand }}</p>
+                    }
+                    @if (product.sizes?.length) {
+                      <p class="external-sizes">Tallas: {{ product.sizes!.join(', ') }}</p>
+                    }
+                    <div class="product-footer">
+                      @if (product.price != null) {
+                        <span class="product-price">
+                          {{ product.price | number:'1.0-2' }} {{ product.currency }}
+                        </span>
+                      }
+                      <a class="btn-add-cart external-cta"
+                         [href]="product.productUrl"
+                         target="_blank"
+                         rel="noopener noreferrer">
+                        Ver producto →
+                      </a>
+                    </div>
+                    @if (product.retailer) {
+                      <p class="external-retailer">en {{ product.retailer }}</p>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
           </div>
         }
       </div>
@@ -196,6 +265,26 @@
         </div>
       </section>
     }
+
+    <!-- UBICACIÓN -->
+    <section class="location-section">
+      <div class="container">
+        <h2 class="section-title">AQUÍ NOS UBICAMOS</h2>
+        <p class="location-note">
+          📍 Ubicación de ejemplo — Paseo de Montejo, Mérida, Yucatán, México
+        </p>
+        <div class="location-map-wrap">
+          <iframe
+            class="location-map"
+            src="https://www.google.com/maps?q=Paseo%20de%20Montejo%2C%20M%C3%A9rida%2C%20Yucat%C3%A1n%2C%20M%C3%A9xico&output=embed"
+            title="Mapa de ubicación de Chaac Xanab"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+    </section>
   }
 
 }
