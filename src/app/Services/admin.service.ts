@@ -106,6 +106,10 @@ export class AdminService {
     return this.http.patch<AdminUser>(`${this.BASE}/usuarios/${id}/estado`, { activo });
   }
 
+  changeUsuarioPassword(id: string, newPassword: string): Observable<{ message: string }> {
+    return this.http.patch<{ message: string }>(`${this.BASE}/usuarios/${id}/password`, { newPassword });
+  }
+
   // ─── Roles y permisos ────────────────────────────────────────────────────────
   getRoles(): Observable<Role[]> {
     return this.http.get<Role[]>(`${this.BASE}/roles`);

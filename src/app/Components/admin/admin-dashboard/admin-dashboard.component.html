@@ -361,6 +361,7 @@
                   <td>{{ u.created_at | date:'mediumDate' }}</td>
                   <td class="actions-cell">
                     <button class="btn-edit"   (click)="openEditUserModal(u)">Editar</button>
+                    <button class="btn-toggle" (click)="openChangePasswordModal(u)">Contraseña</button>
                     <button class="btn-toggle" (click)="toggleEstadoUsuario(u)">
                       {{ u.activo ? 'Desactivar' : 'Activar' }}
                     </button>
@@ -533,6 +534,34 @@
         <button class="btn-cancel" (click)="closeUserModal()">Cancelar</button>
         <button class="btn-save" [disabled]="savingUser" (click)="saveUser()">
           {{ savingUser ? 'Guardando...' : (editingUser ? 'Actualizar' : 'Crear') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ═══ MODAL CAMBIAR CONTRASEÑA ═══ -->
+@if (showPasswordModal) {
+  <div class="modal-overlay" (click)="closePasswordModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Cambiar contraseña — {{ passwordTargetUser?.name }}</h3>
+        <button class="modal-close" (click)="closePasswordModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-grid">
+          <div class="field-group wide">
+            <label>Nueva contraseña *</label>
+            <input type="password" [(ngModel)]="newPasswordValue" placeholder="Mín. 8 caracteres, mayúscula, número y símbolo" />
+          </div>
+        </div>
+        @if (passwordMsg)   { <p class="msg-success">{{ passwordMsg }}</p> }
+        @if (passwordError) { <p class="msg-error">{{ passwordError }}</p> }
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closePasswordModal()">Cancelar</button>
+        <button class="btn-save" [disabled]="savingPassword" (click)="saveNewPassword()">
+          {{ savingPassword ? 'Guardando...' : 'Cambiar contraseña' }}
         </button>
       </div>
     </div>

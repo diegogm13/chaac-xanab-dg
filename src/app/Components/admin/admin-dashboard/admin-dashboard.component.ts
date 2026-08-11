@@ -90,6 +90,13 @@ export class AdminDashboardComponent implements OnInit {
   userMsg         = '';
   userError       = '';
 
+  showPasswordModal   = false;
+  passwordTargetUser:  AdminUser | null = null;
+  newPasswordValue    = '';
+  savingPassword       = false;
+  passwordMsg          = '';
+  passwordError        = '';
+
   // ── Roles y permisos ──────────────────────────────────────────────────────
   roles:    Role[]    = [];
   permisos: Permiso[] = [];
@@ -400,13 +407,43 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   deleteUsuario(usuario: AdminUser): void {
-    if (!confirm(`¿Eliminar (baja lógica) al usuario "${usuario.name}" (${usuario.email})? Podrás consultarlo en la bitácora, pero ya no podrá iniciar sesión.`)) return;
+    if (!confirm(`¿Eliminar PERMANENTEMENTE al usuario "${usuario.name}" (${usuario.email})? Esta acción no se puede deshacer.`)) return;
     this.adminService.deleteUsuario(usuario.id).subscribe({
       next: () => {
         this.usuarios = this.usuarios.filter(u => u.id !== usuario.id);
         this.loadBitacora();
       },
-      error: () => alert('Error al eliminar usuario.')
+      error: (err) => alert(err?.error?.message ?? 'Error al eliminar usuario.')
+    });
+  }
+
+  openChangePasswordModal(u: AdminUser): void {
+    this.passwordTargetUser = u;
+    this.newPasswordValue   = '';
+    this.passwordMsg        = '';
+    this.passwordError      = '';
+    this.showPasswordModal  = true;
+  }
+
+  closePasswordModal(): void { this.showPasswordModal = false; }
+
+  saveNewPassword(): void {
+    if (!this.passwordTargetUser) return;
+    this.passwordMsg    = '';
+    this.passwordError  = '';
+    this.savingPassword = true;
+
+    this.adminService.changeUsuarioPassword(this.passwordTargetUser.id, this.newPasswordValue).subscribe({
+      next: () => {
+        this.passwordMsg    = 'Contraseña actualizada.';
+        this.savingPassword = false;
+        this.loadBitacora();
+        setTimeout(() => { this.showPasswordModal = false; }, 1200);
+      },
+      error: (err) => {
+        this.passwordError  = err?.error?.message ?? 'Error al cambiar la contraseña.';
+        this.savingPassword = false;
+      }
     });
   }
 
