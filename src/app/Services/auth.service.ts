@@ -57,8 +57,13 @@ export class AuthService {
     const token = this.getToken();
     if (!token) return null;
     try {
-      const payload = token.split('.')[1];
-      return JSON.parse(atob(payload)) as JwtUser;
+      // DEF-14: el JWT usa base64url ("-" y "_", sin "=") y su contenido es UTF-8.
+      // atob() sólo entiende base64 estándar y devuelve bytes Latin-1: "José" salía "JosÃ©"
+      // y algunos tokens válidos fallaban, dejando al usuario como si no hubiera iniciado sesión.
+      const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const relleno = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+      const bytes = Uint8Array.from(atob(relleno), c => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes)) as JwtUser;
     } catch {
       return null;
     }

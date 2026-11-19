@@ -77,33 +77,39 @@ describe('CartService — caminos y valores límite', () => {
     expect(nuevo().getCount()).toBe(0);
   });
 
-  it('DEFECTO DEF-13: dos productos DISTINTOS con el mismo nombre se fusionan', () => {
+  it('CORREGIDO (DEF-13): dos productos DISTINTOS con el mismo nombre quedan en renglones separados', () => {
     const c = nuevo();
     c.addToCart(tenis({ id: '11111111-1111-4111-8111-111111111111', price: 2000 }), '26');
     c.addToCart(tenis({ id: '22222222-2222-4222-8222-222222222222', price: 3500 }), '26');
     let items: { product: CartProduct; quantity: number }[] = [];
     c.cart$.subscribe((i) => (items = i)).unsubscribe();
-    // Se compara por product.name, no por product.id: el 2.º producto se pierde
-    // y el total usa el precio del 1.º.
-    expect(items.length).toBe(1);
-    expect(items[0].quantity).toBe(2);
-    expect(c.getTotal()).toBe(4000); // debería ser 5500
+    expect(items.length).toBe(2);
+    expect(c.getTotal()).toBe(5500);
   });
 
-  it('DEFECTO DEF-13: sin tope de stock en el cliente (100 clics → 100 piezas)', () => {
+  it('CORREGIDO (DEF-13): la cantidad se limita al stock y un producto agotado no se agrega', () => {
     const c = nuevo();
-    for (let i = 0; i < 100; i++) c.addToCart(tenis(), '26');
-    expect(c.getCount()).toBe(100); // el servidor lo rechazará hasta el checkout
+    for (let i = 0; i < 100; i++) c.addToCart(tenis({ stock: 3 }), '26');
+    expect(c.getCount()).toBe(3);
+    expect(c.addToCart(tenis({ stock: 3 }), '26')).toBe(false);
+    c.updateQuantity(0, +1);
+    expect(c.getCount()).toBe(3);
+    expect(c.addToCart(tenis({ id: 'otro', name: 'Agotado', stock: 0 }), '26')).toBe(false);
+    expect(c.getCount()).toBe(3);
   });
 
-  it('DEFECTO DEF-13: localStorage con JSON válido pero no-lista rompe getTotal()', () => {
+  it('CORREGIDO (DEF-13): localStorage con JSON válido pero no-lista (o renglones rotos) → carrito vacío', () => {
     localStorage.setItem(KEY, '{"a":1}');
-    const c = nuevo();
-    expect(() => c.getTotal()).toThrow(TypeError);
+    expect(nuevo().getTotal()).toBe(0);
+    localStorage.setItem(KEY, JSON.stringify([{ size: '26', quantity: 1, product: { name: 'ok', price: 10 } }, { basura: true }, null]));
+    expect(nuevo().getTotal()).toBe(10);
   });
 
-  it('updateQuantity con índice inexistente lanza TypeError (no hay validación)', () => {
+  it('CORREGIDO: updateQuantity / removeFromCart con índice inexistente no hacen nada (sin TypeError)', () => {
     const c = nuevo();
-    expect(() => c.updateQuantity(5, 1)).toThrow(TypeError);
+    c.addToCart(tenis(), '26');
+    expect(() => c.updateQuantity(5, 1)).not.toThrow();
+    expect(() => c.removeFromCart(-1)).not.toThrow();
+    expect(c.getCount()).toBe(1);
   });
 });

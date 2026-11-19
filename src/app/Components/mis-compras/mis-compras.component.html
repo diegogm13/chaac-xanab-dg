@@ -56,6 +56,11 @@
           }
         </div>
       }
+      @if (hayMas) {
+        <button type="button" class="btn-primary cargar-mas" (click)="cargarMas()" [disabled]="cargandoMas">
+          {{ cargandoMas ? 'Cargando…' : 'Ver compras anteriores' }}
+        </button>
+      }
     </div>
   </div>
 }

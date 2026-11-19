@@ -142,15 +142,16 @@ export class HomeComponent implements OnInit, OnDestroy {
   addToCart(product: Product, size: string): void {
     if (!size || product.demo) return; // los productos de ejemplo no son inventario real
 
-    this.cartService.addToCart({
+    if (!this.cartService.addToCart({
       id:          product.id,
       name:        product.name,
       price:       product.price,
       image:       product.image_url,
       description: product.description,
       sizes:       product.sizes,
-      badge:       product.badge
-    }, size);
+      badge:       product.badge,
+      stock:       product.stock,
+    }, size)) return; // agotado o al tope de existencias
     const key = product.id + size;
     this.addedToCart[key] = true;
     setTimeout(() => { this.addedToCart[key] = false; }, 1500);

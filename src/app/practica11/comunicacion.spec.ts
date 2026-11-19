@@ -165,13 +165,12 @@ describe('AuthService', () => {
     expect(auth.isAdmin()).toBe(true);
   });
 
-  it('DEFECTO DEF-14: nombre con acentos sale corrupto (atob no decodifica UTF-8)', () => {
+  it('CORREGIDO (DEF-14): nombre con acentos se decodifica bien (UTF-8)', () => {
     auth.saveToken(jwt({ sub: 'u1', role: 'customer', name: 'José Peña', exp: enUnaHora() }));
-    expect(auth.getCurrentUser()?.name).not.toBe('José Peña');
-    expect(auth.getCurrentUser()?.name).toBe('JosÃ© PeÃ±a');
+    expect(auth.getCurrentUser()?.name).toBe('José Peña');
   });
 
-  it('DEFECTO DEF-14: payload base64url con "-" o "_" → sesión válida tratada como cerrada', () => {
+  it('CORREGIDO (DEF-14): payload base64url con "-" o "_" → la sesión vigente se reconoce', () => {
     // Busca un nombre real cuyo payload, en base64url, contenga "-" o "_"
     // (jsonwebtoken los usa; atob() sólo acepta "+" y "/").
     let token = '';
@@ -181,8 +180,8 @@ describe('AuthService', () => {
     }
     expect(token).not.toBe('');
     auth.saveToken(token);
-    expect(auth.getCurrentUser()).toBeNull();
-    expect(auth.isLoggedIn()).toBe(false); // el usuario tiene un token vigente
+    expect(auth.getCurrentUser()?.sub).toBe('u1');
+    expect(auth.isLoggedIn()).toBe(true);
   });
 });
 

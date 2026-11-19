@@ -156,3 +156,9 @@
   .compra-header  { flex-direction: column; align-items: flex-start; gap: 12px; }
   .compra-right   { width: 100%; justify-content: space-between; }
 }
+
+.cargar-mas {
+  display: block;
+  margin: 24px auto 8px;
+}
+

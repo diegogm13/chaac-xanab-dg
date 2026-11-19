@@ -25,8 +25,15 @@ export class ComprasService {
     return this.http.post<Compra>('/api/compras', dto);
   }
 
-  getMisCompras(): Observable<Compra[]> {
-    return this.http.get<Compra[]>('/api/compras/mis-compras');
+  /**
+   * Historial (P12-D2): sin parámetros, PostgREST corta en 1,000 filas en silencio.
+   * Con `limite` (+ `antes` = created_at de la última compra mostrada) se pagina por cursor.
+   */
+  getMisCompras(limite?: number, antes?: string): Observable<Compra[]> {
+    const params: Record<string, string> = {};
+    if (limite) params['limite'] = String(limite);
+    if (antes) params['antes'] = antes;
+    return this.http.get<Compra[]>('/api/compras/mis-compras', { params });
   }
 
   getCompra(id: string): Observable<Compra> {

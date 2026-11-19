@@ -1,0 +1,37 @@
+# Integración continua del sitio web Angular de CHAAC XANAB.
+# Corre en cada push y pull request. NO despliega: Vercel publica producción desde master.
+name: CI sitio web Angular
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: Pruebas (Vitest) + compilación de producción
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Dependencias (exactas, desde package-lock.json)
+        run: npm ci
+
+      - name: Pruebas unitarias y de comunicación (ng test)
+        run: npx ng test --watch=false
+
+      - name: Compilación de producción (ng build)
+        run: npx ng build
