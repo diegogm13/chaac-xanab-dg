@@ -44,6 +44,29 @@ export class CarritoComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.isLoggedIn = this.authService.isLoggedIn();
     this.sub = this.cartService.cart$.subscribe(items => this.items = items);
+    if (this.isLoggedIn) this.precargarDireccion();
+  }
+
+  /** Llena los datos de envío con la dirección guardada en el perfil (se pueden editar antes de pagar). */
+  private precargarDireccion(): void {
+    this.authService.getDireccion().subscribe({
+      next: (dir: any) => {
+        if (!dir) return;
+        // Solo si el cliente todavía no empezó a escribir otra dirección.
+        if (Object.entries(this.direccion).some(([k, v]) => k !== 'pais' && v)) return;
+        this.direccion = {
+          calle:         dir.calle ?? '',
+          numero_ext:    dir.numero_ext ?? '',
+          numero_int:    dir.numero_int ?? '',
+          colonia:       dir.colonia ?? '',
+          ciudad:        dir.ciudad ?? '',
+          estado:        dir.estado ?? '',
+          codigo_postal: dir.codigo_postal ?? '',
+          pais:          dir.pais || 'México',
+        };
+      },
+      error: () => {}, // sin dirección guardada o sin red: se llena a mano, como antes
+    });
   }
 
   ngOnDestroy(): void { this.sub?.unsubscribe(); }
@@ -81,7 +104,17 @@ export class CarritoComponent implements OnInit, OnDestroy {
         size:        i.size,
         quantity:    i.quantity
       })),
-      direccion: this.direccion
+      // Solo los campos de la dirección; numero_int vacío no se envía.
+      direccion: {
+        calle:         this.direccion.calle.trim(),
+        numero_ext:    this.direccion.numero_ext.trim(),
+        ...(this.direccion.numero_int?.trim() ? { numero_int: this.direccion.numero_int.trim() } : {}),
+        colonia:       this.direccion.colonia.trim(),
+        ciudad:        this.direccion.ciudad.trim(),
+        estado:        this.direccion.estado.trim(),
+        codigo_postal: this.direccion.codigo_postal.trim(),
+        pais:          this.direccion.pais || 'México',
+      }
     };
 
     this.comprasService.crearCompra(dto).subscribe({
