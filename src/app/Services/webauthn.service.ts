@@ -20,6 +20,17 @@ import { AuthService } from './auth.service';
  *  → Solo viajan bytes de firma por la red. La huella permanece en el dispositivo.
  * ─────────────────────────────────────────────────────────────────────────────
  */
+/** Error del servidor durante el login con huella, con un mensaje listo para mostrarse. */
+export class ErrorHuella extends Error {
+  override readonly name = 'ErrorHuella';
+}
+
+function mensajeDe(err: any, porDefecto: string): string {
+  const m = err?.error?.message;
+  if (Array.isArray(m) && m.length) return String(m[0]);
+  return typeof m === 'string' && m ? m : porDefecto;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WebAuthnService {
   private readonly platformId  = inject(PLATFORM_ID);
@@ -119,8 +130,10 @@ export class WebAuthnService {
       options = await firstValueFrom(
         this.http.post<any>(`${this.API}/login-challenge`, { email })
       );
-    } catch {
-      return false; // Usuario sin huella registrada (404 del servidor)
+    } catch (err: any) {
+      // Se propaga el motivo real del servidor: cuenta desactivada, sin huella registrada,
+      // usuario inexistente… (antes todo se convertía en "No se pudo verificar la huella").
+      throw new ErrorHuella(mensajeDe(err, 'No pudimos iniciar la verificación con huella.'));
     }
 
     if (!options?.credentialId) return false;
@@ -145,15 +158,20 @@ export class WebAuthnService {
     const assertionResp = assertion.response as AuthenticatorAssertionResponse;
 
     // ── Paso 4: El servidor verifica la firma y devuelve JWT ──────────────
-    const result = await firstValueFrom(
-      this.http.post<{ token: string }>(`${this.API}/login-verify`, {
-        email,
-        credentialId:      this.bufferToBase64url(assertion.rawId),
-        clientDataJSON:    this.bufferToBase64url(assertionResp.clientDataJSON),
-        authenticatorData: this.bufferToBase64url(assertionResp.authenticatorData),
-        signature:         this.bufferToBase64url(assertionResp.signature),
-      })
-    );
+    let result: { token: string };
+    try {
+      result = await firstValueFrom(
+        this.http.post<{ token: string }>(`${this.API}/login-verify`, {
+          email,
+          credentialId:      this.bufferToBase64url(assertion.rawId),
+          clientDataJSON:    this.bufferToBase64url(assertionResp.clientDataJSON),
+          authenticatorData: this.bufferToBase64url(assertionResp.authenticatorData),
+          signature:         this.bufferToBase64url(assertionResp.signature),
+        })
+      );
+    } catch (err: any) {
+      throw new ErrorHuella(mensajeDe(err, 'No se pudo verificar la huella. Intenta de nuevo.'));
+    }
 
     if (result?.token) {
       this.authService.saveToken(result.token);

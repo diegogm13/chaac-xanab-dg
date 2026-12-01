@@ -97,7 +97,10 @@ export class LoginComponent implements OnInit {
         this.errorMsg = 'No se pudo verificar la huella. Intenta de nuevo.';
       }
     } catch (err: any) {
-      if (err?.name === 'NotAllowedError') {
+      if (err?.name === 'ErrorHuella') {
+        // Motivo real del servidor: cuenta desactivada, sin huella registrada, etc.
+        this.errorMsg = err.message;
+      } else if (err?.name === 'NotAllowedError') {
         this.errorMsg = 'Verificación cancelada o huella no reconocida.';
       } else if (err?.name === 'SecurityError') {
         this.errorMsg = 'Error de seguridad. Verifica que el sitio corra en localhost o HTTPS.';
