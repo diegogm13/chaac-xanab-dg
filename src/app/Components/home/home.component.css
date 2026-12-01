@@ -6,3 +6,6 @@
   font-size: 18px;
   color: var(--color-gray-400);
 }
+
+/* Enlace al buscador oficial de Nike cuando la tienda no tiene el producto */
+.nike-search-link { display: inline-block; margin: 0 0 16px; text-decoration: none; }

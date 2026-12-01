@@ -33,7 +33,7 @@
           <h2 class="search-title">Resultados para "{{ searchTerm }}"</h2>
           @if (!searchLoading) {
             <p class="search-count">
-              {{ ownResults.length > 0 ? ownResults.length + ' productos en nuestra tienda' : externalResults.length + ' productos en tiendas externas' }}
+              {{ ownResults.length > 0 ? ownResults.length + ' productos en nuestra tienda' : externalResults.length + ' productos en Nike' }}
             </p>
           }
         </div>
@@ -52,8 +52,15 @@
         } @else if (!hasSearchResults) {
           <div class="no-results">
             <div class="no-results-icon">😕</div>
-            <h3>No encontramos "{{ searchTerm }}"</h3>
-            <p>No encontramos productos relacionados en tiendas externas.</p>
+            <h3>No tenemos "{{ searchTerm }}" en Chaac Xanab</h3>
+            @if (officialSearchUrl) {
+              <p>Puedes buscarlo en la tienda oficial de Nike.</p>
+              <a class="btn-primary nike-search-link" [href]="officialSearchUrl" target="_blank" rel="noopener noreferrer">
+                Buscar "{{ searchTerm }}" en Nike.com ↗
+              </a>
+            } @else {
+              <p>No encontramos productos relacionados.</p>
+            }
             <button class="btn-primary" (click)="clearSearch()">Ver todos</button>
           </div>
         } @else if (ownResults.length > 0) {
@@ -107,11 +114,16 @@
           </div>
         } @else {
           <div class="external-products-section">
-            <h3 class="external-products-title">Productos encontrados en tiendas externas</h3>
+            <h3 class="external-products-title">No lo tenemos en Chaac Xanab: estas opciones están en Nike</h3>
+            @if (officialSearchUrl) {
+              <a class="btn-primary nike-search-link" [href]="officialSearchUrl" target="_blank" rel="noopener noreferrer">
+                Ver todos los resultados de "{{ searchTerm }}" en Nike.com ↗
+              </a>
+            }
             <div class="products-grid">
               @for (product of externalResults; track product.externalId) {
                 <div class="product-card external-product-card">
-                  <span class="external-badge">Disponible en tienda externa</span>
+                  <span class="external-badge">{{ product.retailer?.endsWith('nike.com') ? 'Disponible en Nike.com' : 'Disponible en tienda externa' }}</span>
                   <div class="product-image-container">
                     @if (product.imageUrl) {
                       <img [src]="product.imageUrl" [alt]="product.name" class="product-image" />

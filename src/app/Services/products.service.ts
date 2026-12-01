@@ -7,6 +7,8 @@ import { ExternalProduct } from '../models/external-product.model';
 export interface BusquedaResponse {
   ownProducts: Product[];
   externalProducts: ExternalProduct[];
+  /** Solo si la tienda no tiene el producto: buscador oficial de Nike con la misma consulta. */
+  officialSearchUrl?: string;
   /** Qué motor resolvió la búsqueda propia — informativo, no afecta el diseño. */
   motor?: 'elasticsearch' | 'supabase';
 }

@@ -27,6 +27,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   // Resultados del buscador combinado (propio → Channel3 si no hay propios)
   ownResults:      Product[]         = [];
   externalResults: ExternalProduct[] = [];
+  /** Buscador oficial de Nike cuando la tienda no tiene lo buscado. */
+  officialSearchUrl: string | null = null;
   searchLoading    = false;
   searchError      = false;
 
@@ -60,6 +62,7 @@ export class HomeComponent implements OnInit, OnDestroy {
           if (q.length < MIN_TERM_LENGTH) {
             this.ownResults = [];
             this.externalResults = [];
+            this.officialSearchUrl = null;
             this.searchLoading = false;
             this.searchError = false;
             return of(null);
@@ -76,11 +79,13 @@ export class HomeComponent implements OnInit, OnDestroy {
         if (res === 'error') {
           this.ownResults      = [];
           this.externalResults = [];
+          this.officialSearchUrl = null;
           this.searchError     = true;
           return;
         }
         this.ownResults      = res.ownProducts;
         this.externalResults = res.externalProducts;
+        this.officialSearchUrl = res.officialSearchUrl ?? null;
       })
     );
 
@@ -125,6 +130,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       next: res => {
         this.ownResults      = res.ownProducts;
         this.externalResults = res.externalProducts;
+        this.officialSearchUrl = res.officialSearchUrl ?? null;
         this.searchLoading   = false;
       },
       error: () => {
