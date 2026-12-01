@@ -111,7 +111,16 @@
             {{ biometricLoading ? 'Esperando huella...' : 'Activar huella digital' }}
           </button>
         } @else {
-          <p class="msg-success">Huella registrada correctamente. Ya puedes usarla en el login.</p>
+          <p class="msg-success">
+            ✓ Huella activa{{ biometricDate ? ' desde el ' + (biometricDate | date:'d MMM y') : '' }}. Ya puedes usarla para iniciar sesión.
+          </p>
+          @if (biometricMsg && biometricMsg !== 'Huella registrada. Ya puedes iniciar sesión con ella.') {
+            <p style="font-size:14px; color:#555;">{{ biometricMsg }}</p>
+          }
+          @if (biometricError) { <p class="msg-error">{{ biometricError }}</p> }
+          <button class="btn-save" [disabled]="biometricLoading" (click)="removeBiometric()">
+            {{ biometricLoading ? 'Quitando...' : 'Quitar huella' }}
+          </button>
         }
 
       </section>

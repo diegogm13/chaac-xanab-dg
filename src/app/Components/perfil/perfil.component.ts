@@ -48,6 +48,7 @@ export class PerfilComponent implements OnInit {
   biometricRegistered = false;
   biometricMsg        = '';
   biometricError      = '';
+  biometricDate: string | null = null;
 
   constructor(
     private authService: AuthService,
@@ -71,6 +72,25 @@ export class PerfilComponent implements OnInit {
     });
 
     this.biometricSupported = await this.webAuthn.isSupported();
+    if (this.biometricSupported) await this.cargarEstadoHuella();
+  }
+
+  /** Consulta al servidor si ya hay una huella registrada para mostrar el estado correcto. */
+  private async cargarEstadoHuella(): Promise<void> {
+    try {
+      const e = await this.webAuthn.estado();
+      this.biometricRegistered = e.registrada;
+      this.biometricDate = e.creada ?? null;
+    } catch {
+      // Si no se puede consultar, se deja el botón para activarla.
+    }
+  }
+
+  /** Mensaje del servidor (si lo hay) en lugar de un texto genérico. */
+  private mensajeServidor(err: any, porDefecto: string): string {
+    const m = err?.error?.message;
+    if (Array.isArray(m) && m.length) return String(m[0]);
+    return typeof m === 'string' && m ? m : porDefecto;
   }
 
   saveProfile(): void {
@@ -123,13 +143,26 @@ export class PerfilComponent implements OnInit {
     this.addressMsg = '';
     this.addressError = '';
     this.savingAddress = true;
-    this.authService.saveDireccion(this.direccion).subscribe({
+    // Solo los campos que acepta el backend: la dirección cargada de la base trae id, user_id
+    // y fechas, y el servidor rechaza (400) cualquier campo extra.
+    const d = this.direccion;
+    const payload: DireccionUsuario = {
+      calle: (d.calle ?? '').trim(),
+      numero_ext: (d.numero_ext ?? '').trim(),
+      ...(d.numero_int?.trim() ? { numero_int: d.numero_int.trim() } : {}),
+      colonia: (d.colonia ?? '').trim(),
+      ciudad: (d.ciudad ?? '').trim(),
+      estado: (d.estado ?? '').trim(),
+      codigo_postal: (d.codigo_postal ?? '').trim(),
+      pais: d.pais || 'México',
+    };
+    this.authService.saveDireccion(payload).subscribe({
       next: () => {
         this.addressMsg   = 'Dirección guardada.';
         this.savingAddress = false;
       },
-      error: () => {
-        this.addressError  = 'Error al guardar dirección.';
+      error: (err) => {
+        this.addressError  = this.mensajeServidor(err, 'Error al guardar dirección.');
         this.savingAddress = false;
       }
     });
@@ -143,13 +176,37 @@ export class PerfilComponent implements OnInit {
     try {
       await this.webAuthn.register(this.profile.email, this.profile.name);
       this.biometricRegistered = true;
+      this.biometricDate = new Date().toISOString();
       this.biometricMsg = 'Huella registrada. Ya puedes iniciar sesión con ella.';
     } catch (err: any) {
-      if (err?.name === 'NotAllowedError') {
-        this.biometricError = 'Registro cancelado.';
+      if (err?.status === 409) {
+        // Ya tenía una huella: se muestra como activa en lugar de un error.
+        this.biometricRegistered = true;
+        this.biometricMsg = 'Ya tienes una huella registrada en tu cuenta.';
+        await this.cargarEstadoHuella();
+      } else if (err?.name === 'NotAllowedError') {
+        this.biometricError = 'Registro cancelado o tiempo agotado.';
+      } else if (err?.name === 'InvalidStateError') {
+        this.biometricError = 'Este dispositivo ya tiene una huella registrada para esta cuenta.';
       } else {
-        this.biometricError = 'No se pudo registrar la huella. Inténtalo de nuevo.';
+        this.biometricError = this.mensajeServidor(err, 'No se pudo registrar la huella. Inténtalo de nuevo.');
       }
+    } finally {
+      this.biometricLoading = false;
+    }
+  }
+
+  async removeBiometric(): Promise<void> {
+    this.biometricMsg = '';
+    this.biometricError = '';
+    this.biometricLoading = true;
+    try {
+      await this.webAuthn.eliminar();
+      this.biometricRegistered = false;
+      this.biometricDate = null;
+      this.biometricMsg = 'Huella eliminada. Puedes volver a registrarla cuando quieras.';
+    } catch (err: any) {
+      this.biometricError = this.mensajeServidor(err, 'No se pudo quitar la huella. Inténtalo de nuevo.');
     } finally {
       this.biometricLoading = false;
     }

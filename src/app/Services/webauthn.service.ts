@@ -41,8 +41,18 @@ export class WebAuthnService {
     }
   }
 
+  /** ¿El usuario de la sesión ya tiene una huella registrada? */
+  async estado(): Promise<{ registrada: boolean; creada?: string }> {
+    return firstValueFrom(this.http.get<{ registrada: boolean; creada?: string }>(`${this.API}/estado`));
+  }
+
+  /** Quita la huella del usuario de la sesión. */
+  async eliminar(): Promise<void> {
+    await firstValueFrom(this.http.delete(`${this.API}/credencial`));
+  }
+
   /**
-   * REGISTRO BIOMÉTRICO
+   * REGISTRO BIOMÉTRICO (requiere sesión: el backend toma al usuario del token)
    *
    * Paso 1 → Solicita opciones + challenge al servidor.
    * Paso 2 → El navegador convierte el challenge a ArrayBuffer (formato WebAuthn).
